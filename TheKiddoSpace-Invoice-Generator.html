@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TheKiddoSpace Invoice Generator</title>
+
+  <style>
+    :root{
+      --border:#d9d9d9;
+      --muted:#666;
+      --bg:#fff;
+      --soft:#f3f3f3;
+      --radius:10px;
+    }
+    body{ font-family: Arial, system-ui, -apple-system, sans-serif; background:#fafafa; margin:0; padding:24px; color:#111; }
+    .wrap{ max-width:1180px; margin:0 auto; }
+    .card{ background:var(--bg); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+
+    /* Remove number spinners */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    .top{ display:flex; justify-content:space-between; gap:18px; align-items:flex-start; }
+    .logoRow{ display:flex; gap:14px; align-items:flex-start; min-width:260px; }
+    .logoBox{
+      width:180px; height:90px; border:1px dashed var(--border);
+      border-radius:12px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff;
+    }
+    #logoImg{ max-width:100%; max-height:100%; display:none; }
+    .smallNote{ font-size:12px; color:var(--muted); margin-top:6px; line-height:1.35; }
+    .logoActions{ display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .miniBtn{
+      border:1px solid var(--border); background:#fff; border-radius:10px; padding:8px 10px; cursor:pointer; font-weight:700;
+      font-size:12px;
+    }
+    .miniBtn:hover{ background:#f3f3f3; }
+    .miniBtnPrimary{ border:none; background:#111; color:#fff; }
+    .miniBtnPrimary:hover{ opacity:.92; background:#111; }
+
+    .rightHeader{ text-align:right; flex:1; }
+    .invoiceTitle{ font-size:34px; letter-spacing:1px; font-weight:800; margin:0 0 10px; }
+
+    .headerGrid{
+      display:grid;
+      grid-template-columns: 1fr 460px;
+      gap:14px;
+      align-items:start;
+      margin-top:14px;
+    }
+
+    textarea{
+      width:100%; min-height:120px; resize:vertical;
+      border:1px solid var(--border); border-radius:10px; padding:10px; box-sizing:border-box;
+      font-family:inherit; font-size:14px;
+      white-space:pre-wrap;
+    }
+
+    .metaGrid{ display:grid; grid-template-columns: 160px 1fr; gap:8px 10px; justify-content:end; max-width:460px; margin-left:auto; }
+    .metaGrid label{ font-size:12px; color:var(--muted); align-self:center; }
+    .metaGrid input{ padding:10px; border:1px solid var(--border); border-radius:10px; width:100%; box-sizing:border-box; }
+
+    .balanceDue{
+      font-weight:900;
+      font-size:19px;
+      padding:10px;
+      border:1px solid var(--border);
+      border-radius:10px;
+      background:var(--soft);
+      text-align:right;
+    }
+
+    .box{ border:1px solid var(--border); border-radius:var(--radius); padding:12px; background:#fff; }
+    .row2{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-top:14px; }
+
+    .controls{
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      background:#fff;
+      justify-content:flex-end;
+    }
+    .controls .field{ display:flex; gap:8px; align-items:center; }
+    .controls label{ font-size:13px; color:var(--muted); }
+    select, input[type="text"], input[type="date"], input[type="number"]{
+      border:1px solid var(--border); border-radius:10px; padding:10px; font-size:14px; background:#fff;
+    }
+    .checkbox{ display:flex; gap:8px; align-items:center; user-select:none; }
+    .checkbox input{ transform:scale(1.1); }
+
+    table{ width:100%; border-collapse:separate; border-spacing:0; margin-top:14px; overflow:hidden; }
+    thead th{
+      text-align:left; font-size:12px; color:var(--muted);
+      border-bottom:1px solid var(--border);
+      padding:10px;
+      background:#fff;
+    }
+    tbody td{ padding:8px 10px; border-bottom:1px solid #eee; vertical-align:top; }
+    tbody tr:last-child td{ border-bottom:none; }
+
+    .itemDesc{ width:100%; border:1px solid var(--border); border-radius:10px; padding:10px; box-sizing:border-box; }
+    .num{ width:110px; text-align:right; }
+    .amountCell{ text-align:right; white-space:nowrap; }
+
+    .removeBtn{
+      border:1px solid var(--border); background:#fff; border-radius:10px; padding:8px 10px; cursor:pointer;
+    }
+    .removeBtn:hover{ background:#f3f3f3; }
+
+    .belowTable{ display:flex; justify-content:space-between; gap:14px; align-items:flex-start; margin-top:12px; }
+    .leftSide{ display:flex; flex-direction:column; gap:12px; min-width:520px; flex:1; }
+    .addRowBtns{ display:flex; gap:10px; flex-wrap:wrap; }
+
+    .addBtn{
+      border:none; background:#111; color:#fff; border-radius:12px; padding:10px 14px; cursor:pointer; font-weight:700;
+    }
+    .addBtn:hover{ opacity:.92; }
+    .addBtnAlt{ border:1px solid var(--border); background:#fff; color:#111; }
+    .addBtnAlt:hover{ background:#f3f3f3; opacity:1; }
+
+    .totalsWrap{ width:420px; display:flex; flex-direction:column; gap:12px; }
+    .totals, .paidBox{ border:1px solid var(--border); border-radius:14px; padding:12px; background:#fff; }
+
+    .totalsGrid{
+      display:grid;
+      grid-template-columns: 1fr 140px 140px;
+      gap:10px 10px;
+      align-items:center;
+    }
+    .tLabel{ color:var(--muted); font-size:13px; }
+    .tInput{ text-align:right; }
+    .tInput input{ width:100%; text-align:right; }
+    .tValue{ text-align:right; font-weight:900; }
+
+    .divider{ height:1px; background:#eee; margin:10px 0; }
+    .totalRow{ display:flex; justify-content:space-between; align-items:baseline; padding-top:10px; }
+    .totalRow .label{ font-weight:900; font-size:14px; }
+    .totalRow .value{ font-weight:900; font-size:20px; }
+
+    .actions{ display:flex; gap:10px; margin-top:14px; justify-content:flex-end; }
+    .btn{ border:1px solid var(--border); background:#fff; border-radius:12px; padding:10px 14px; cursor:pointer; font-weight:700; }
+    .btnPrimary{ border:none; background:#111; color:#fff; }
+    .btn:hover{ background:#f3f3f3; }
+    .btnPrimary:hover{ opacity:.92; background:#111; }
+
+    .warn{ font-size:12px; color:#b00; margin-top:10px; display:none; }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card">
+
+      <div class="top">
+        <div class="logoRow">
+          <div>
+            <div class="logoBox">
+              <img id="logoImg" alt="Logo" />
+            </div>
+
+            <div class="logoActions">
+              <button class="miniBtn miniBtnPrimary" id="changeLogoBtn">Change logo</button>
+              <button class="miniBtn" id="removeLogoBtn">Remove logo</button>
+              <input id="logoFile" type="file" accept="image/png,image/jpeg" style="display:none;" />
+            </div>
+
+            <div class="smallNote">Choose logo once — it will be remembered on this Mac/browser.</div>
+          </div>
+        </div>
+
+        <div class="rightHeader">
+          <div class="invoiceTitle">INVOICE</div>
+
+          <div class="metaGrid">
+            <label for="storeCode">Store</label>
+            <input id="storeCode" type="text" placeholder="STORE" maxlength="10" />
+
+            <label for="invoiceSeq">Invoice #</label>
+            <input id="invoiceSeq" type="text" placeholder="1" maxlength="20" />
+
+            <label for="invoiceDate">Date</label>
+            <input id="invoiceDate" type="date" />
+
+            <label>Formatted Invoice</label>
+            <input id="invoiceNo" type="text" readonly />
+
+            <label>Balance Due</label>
+            <div class="balanceDue" id="balanceDueDisplay">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="headerGrid">
+        <div class="box">
+          <textarea id="companyInfo" placeholder="Company Name
+Address Line 1
+Address Line 2
+City
+State
+Zip Code
+
+Tax ID: (If Applicable)"></textarea>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="currencySelect">Currency</label>
+            <select id="currencySelect"></select>
+          </div>
+
+          <div class="checkbox">
+            <input id="taxInclusive" type="checkbox" />
+            <label for="taxInclusive">Tax inclusive</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="box">
+          <textarea id="billTo" placeholder="Bill To&#10;Customer Name&#10;Address line 1&#10;Address line 2&#10;City&#10;State/Province&#10;ZIP&#10;Country"></textarea>
+        </div>
+        <div class="box">
+          <textarea id="shipTo" placeholder="Ship To&#10;Recipient Name&#10;Address line 1&#10;Address line 2&#10;City&#10;State/Province&#10;ZIP&#10;Country"></textarea>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width:52%;">Item</th>
+            <th style="width:12%; text-align:right;">Quantity</th>
+            <th style="width:12%; text-align:right;">Rate</th>
+            <th style="width:16%; text-align:right;">Amount</th>
+            <th style="width:8%; text-align:right;"> </th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+
+      <div class="belowTable">
+        <div class="leftSide">
+          <div class="addRowBtns">
+            <button class="addBtn" id="addItemBtn">Add item +</button>
+            <button class="addBtn addBtnAlt" id="addShippingBtn">Add shipping +</button>
+            <button class="addBtn addBtnAlt" id="addDiscountBtn">Add discount +</button>
+          </div>
+        </div>
+
+        <div class="totalsWrap">
+          <div class="totals">
+            <div class="totalsGrid">
+              <div class="tLabel">Subtotal</div><div></div><div class="tValue" id="subtotalDisplay">—</div>
+
+              <div class="tLabel" id="taxModeText">(exclusive tax)</div>
+              <div class="tInput"><input id="taxPct" type="number" min="0" step="0.01" placeholder="%" /></div>
+              <div class="tValue" id="taxDisplay">—</div>
+
+              <div class="tLabel" id="shippingLabel" style="display:none;">Shipping</div>
+              <div class="tInput" id="shippingInputWrap" style="display:none;">
+                <input id="shipping" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+              <div class="tValue" id="shippingDisplayWrap" style="display:none;">
+                <span id="shippingDisplay">—</span>
+              </div>
+
+              <div class="tLabel" id="discountLabel" style="display:none;">Discount</div>
+              <div class="tInput" id="discountInputWrap" style="display:none;">
+                <input id="discountPct" type="number" min="0" step="0.01" placeholder="%" />
+              </div>
+              <div class="tValue" id="discountDisplayWrap" style="display:none;">
+                <span id="discountDisplay">—</span>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="totalRow">
+              <div class="label">Invoice Total</div>
+              <div class="value" id="totalDisplay">—</div>
+            </div>
+          </div>
+
+          <div class="paidBox">
+            <div class="totalsGrid">
+              <div class="tLabel">Amount Paid</div>
+              <div class="tInput"><input id="amountPaid" type="number" min="0" step="0.01" placeholder="0.00" /></div>
+              <div class="tValue" id="paidDisplay">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="resetBtn">Reset</button>
+        <button class="btn btnPrimary" id="pdfBtn">Download PDF</button>
+      </div>
+
+      <div class="warn" id="warnBox"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+
+  <script>
+    // ----------------------------
+    // Currency + formatting ($ 25.00)
+    // ----------------------------
+    const currencyData = [
+      { code:"EUR", symbol:"€", name:"Euro" },
+      { code:"USD", symbol:"$", name:"US Dollar" },
+      { code:"GBP", symbol:"£", name:"British Pound" },
+      { code:"SGD", symbol:"$", name:"Singapore Dollar" },
+      { code:"PHP", symbol:"₱", name:"Philippine Peso" },
+      { code:"AUD", symbol:"$", name:"Australian Dollar" },
+      { code:"CAD", symbol:"$", name:"Canadian Dollar" },
+      { code:"JPY", symbol:"¥", name:"Japanese Yen" },
+      { code:"INR", symbol:"₹", name:"Indian Rupee" },
+      { code:"ZAR", symbol:"R", name:"South African Rand" },
+      { code:"AED", symbol:"د.إ", name:"UAE Dirham" },
+      { code:"MYR", symbol:"RM", name:"Malaysian Ringgit" },
+      { code:"NZD", symbol:"$", name:"New Zealand Dollar" },
+      { code:"THB", symbol:"฿", name:"Thai Baht" },
+      { code:"VND", symbol:"₫", name:"Vietnamese Đồng" },
+      { code:"CHF", symbol:"CHF", name:"Swiss Franc" },
+      { code:"SEK", symbol:"kr", name:"Swedish Krona" },
+      { code:"NOK", symbol:"kr", name:"Norwegian Krone" },
+      { code:"DKK", symbol:"kr", name:"Danish Krone" },
+      { code:"PLN", symbol:"zł", name:"Polish Złoty" },
+      { code:"CZK", symbol:"Kč", name:"Czech Koruna" },
+      { code:"HUF", symbol:"Ft", name:"Hungarian Forint" },
+      { code:"RON", symbol:"lei", name:"Romanian Leu" },
+      { code:"TRY", symbol:"₺", name:"Turkish Lira" },
+      { code:"BRL", symbol:"R$", name:"Brazilian Real" },
+      { code:"MXN", symbol:"$", name:"Mexican Peso" },
+      { code:"ARS", symbol:"$", name:"Argentine Peso" },
+      { code:"COP", symbol:"$", name:"Colombian Peso" },
+      { code:"CLP", symbol:"$", name:"Chilean Peso" },
+      { code:"CNY", symbol:"¥", name:"Chinese Yuan" },
+      { code:"KRW", symbol:"₩", name:"South Korean Won" },
+      { code:"HKD", symbol:"$", name:"Hong Kong Dollar" },
+      { code:"IDR", symbol:"Rp", name:"Indonesian Rupiah" },
+      { code:"ILS", symbol:"₪", name:"Israeli New Shekel" },
+      { code:"NGN", symbol:"₦", name:"Nigerian Naira" },
+      { code:"PKR", symbol:"₨", name:"Pakistani Rupee" },
+      { code:"BDT", symbol:"৳", name:"Bangladeshi Taka" },
+      { code:"UAH", symbol:"₴", name:"Ukrainian Hryvnia" },
+      { code:"RUB", symbol:"₽", name:"Russian Ruble" },
+      { code:"SAR", symbol:"﷼", name:"Saudi Riyal" },
+      { code:"EGP", symbol:"E£", name:"Egyptian Pound" },
+    ];
+    function currencyLabel(c){ return `${c.symbol} — ${c.code} — ${c.name}`; }
+    let selectedCurrency = { code:"EUR", symbol:"€", name:"Euro" };
+
+    // Helpers
+    function num(v){ const n = Number(v); return isNaN(n) ? 0 : n; }
+    function fmtMoney(n){
+      const rounded = Math.round(n * 100) / 100;
+      return `${selectedCurrency.symbol} ${rounded.toFixed(2)}`;
+    }
+    function showWarn(msg){
+      const el = document.getElementById("warnBox");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+    function clearWarn(){
+      const el = document.getElementById("warnBox");
+      el.style.display = "none";
+      el.textContent = "";
+    }
+    function clearOnFocusIfZero(el){
+      el.addEventListener("focus", () => {
+        const v = (el.value || "").trim();
+        if (v === "0" || v === "0.0" || v === "0.00") el.value = "";
+      });
+    }
+
+    // ----------------------------
+    // Logo memory
+    // ----------------------------
+    let logoBytes = null;
+    let logoType = null;
+    let logoObjectUrl = null;
+
+    function arrayBufferToBase64(buffer) {
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+    function base64ToArrayBuffer(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes.buffer;
+    }
+    function saveLogoToMemory(bytes, type) {
+      localStorage.setItem("tks_logo_b64", arrayBufferToBase64(bytes));
+      localStorage.setItem("tks_logo_type", type);
+    }
+    function loadLogoFromMemory() {
+      const b64 = localStorage.getItem("tks_logo_b64");
+      const type = localStorage.getItem("tks_logo_type");
+      if (!b64 || !type) return null;
+      return { bytes: base64ToArrayBuffer(b64), type };
+    }
+    function clearLogoMemory() {
+      localStorage.removeItem("tks_logo_b64");
+      localStorage.removeItem("tks_logo_type");
+    }
+    function showLogoPreviewFromBytes(bytes, type){
+      const img = document.getElementById("logoImg");
+      if (logoObjectUrl) URL.revokeObjectURL(logoObjectUrl);
+      const mime = type === "png" ? "image/png" : "image/jpeg";
+      const blob = new Blob([bytes], { type: mime });
+      logoObjectUrl = URL.createObjectURL(blob);
+      img.src = logoObjectUrl;
+      img.style.display = "block";
+    }
+    async function handleLogoPick(file){
+      if (!file) return;
+      logoType = file.type === "image/png" ? "png" : "jpg";
+      logoBytes = await file.arrayBuffer();
+      saveLogoToMemory(logoBytes, logoType);
+      showLogoPreviewFromBytes(logoBytes, logoType);
+    }
+    function initLogo(){
+      const changeBtn = document.getElementById("changeLogoBtn");
+      const removeBtn = document.getElementById("removeLogoBtn");
+      const input = document.getElementById("logoFile");
+      const img = document.getElementById("logoImg");
+
+      changeBtn.addEventListener("click", () => input.click());
+      input.addEventListener("change", async () => {
+        const f = input.files && input.files[0];
+        await handleLogoPick(f);
+        input.value = "";
+      });
+
+      removeBtn.addEventListener("click", () => {
+        clearLogoMemory();
+        logoBytes = null;
+        logoType = null;
+        if (logoObjectUrl) URL.revokeObjectURL(logoObjectUrl);
+        logoObjectUrl = null;
+        img.removeAttribute("src");
+        img.style.display = "none";
+      });
+
+      const saved = loadLogoFromMemory();
+      if (saved){
+        logoBytes = saved.bytes;
+        logoType = saved.type;
+        showLogoPreviewFromBytes(logoBytes, logoType);
+      }
+    }
+
+    // ----------------------------
+    // Invoice formatting (web field can stay, PDF will use different format)
+    // ----------------------------
+    function sanitizeStore(s){ return String(s||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,10); }
+    function sanitizeInv(s){ return String(s||"").trim().replace(/[^A-Z0-9\-]/gi,""); }
+
+    function updateInvoiceNo(){
+      const store = sanitizeStore(document.getElementById("storeCode").value || "STORE");
+      const inv = sanitizeInv(document.getElementById("invoiceSeq").value || "1");
+      const dateVal = document.getElementById("invoiceDate").value || new Date().toISOString().slice(0,10);
+      const yy = String(dateVal).slice(2,4);
+      document.getElementById("invoiceNo").value = `${store} ${inv}-${yy}`;
+    }
+
+    // ----------------------------
+    // Optional add-ons
+    // ----------------------------
+    let shippingEnabled = false;
+    let discountEnabled = false;
+
+    function setShippingEnabled(on){
+      shippingEnabled = on;
+      document.getElementById("shippingLabel").style.display = on ? "block" : "none";
+      document.getElementById("shippingInputWrap").style.display = on ? "block" : "none";
+      document.getElementById("shippingDisplayWrap").style.display = on ? "block" : "none";
+      if (!on) document.getElementById("shipping").value = "";
+      recalc();
+    }
+    function setDiscountEnabled(on){
+      discountEnabled = on;
+      document.getElementById("discountLabel").style.display = on ? "block" : "none";
+      document.getElementById("discountInputWrap").style.display = on ? "block" : "none";
+      document.getElementById("discountDisplayWrap").style.display = on ? "block" : "none";
+      if (!on) document.getElementById("discountPct").value = "";
+      recalc();
+    }
+
+    // ----------------------------
+    // Items
+    // ----------------------------
+    const itemsBody = document.getElementById("itemsBody");
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;");
+    }
+    function makeRow(desc="", qty="", rate=""){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input class="itemDesc" type="text" placeholder="Item description" value="${escapeHtml(desc)}"></td>
+        <td style="text-align:right;"><input class="num qty" type="number" min="0" step="1" placeholder="0" value="${escapeHtml(qty)}"></td>
+        <td style="text-align:right;"><input class="num rate" type="number" min="0" step="0.01" placeholder="0.00" value="${escapeHtml(rate)}"></td>
+        <td class="amountCell"><span class="amount">—</span></td>
+        <td style="text-align:right;"><button class="removeBtn" title="Remove">✕</button></td>
+      `;
+      tr.querySelector(".removeBtn").addEventListener("click", () => { tr.remove(); recalc(); });
+      tr.querySelectorAll("input").forEach(inp => inp.addEventListener("input", recalc));
+      clearOnFocusIfZero(tr.querySelector(".qty"));
+      clearOnFocusIfZero(tr.querySelector(".rate"));
+      itemsBody.appendChild(tr);
+      recalc();
+    }
+    function getItems(){
+      const rows = [...itemsBody.querySelectorAll("tr")];
+      return rows.map(r => {
+        const desc = r.querySelector(".itemDesc").value.trim();
+        const qty = num(r.querySelector(".qty").value);
+        const rate = num(r.querySelector(".rate").value);
+        return { desc, qty, rate, amount: qty * rate };
+      });
+    }
+
+    // ----------------------------
+    // Correct VAT logic
+    // ----------------------------
+    function computeTotals(){
+      const items = getItems();
+      const itemsSubtotal = items.reduce((s,i)=>s+i.amount,0);
+
+      const taxPct = Math.max(0, num(document.getElementById("taxPct").value));
+      const taxInclusive = document.getElementById("taxInclusive").checked;
+      const rate = taxPct / 100;
+
+      const shipping = shippingEnabled ? Math.max(0, num(document.getElementById("shipping").value)) : 0;
+      const discountPct = discountEnabled ? Math.max(0, num(document.getElementById("discountPct").value)) : 0;
+
+      const preDiscountTotal = itemsSubtotal + shipping;
+      const discountAmount = preDiscountTotal * (discountPct / 100);
+
+      const totalAfterDiscount = Math.max(0, preDiscountTotal - discountAmount);
+
+      let taxAmount = 0;
+      let invoiceTotal = 0;
+
+      if (taxInclusive){
+        invoiceTotal = totalAfterDiscount;
+        taxAmount = (rate > 0) ? (invoiceTotal - (invoiceTotal / (1 + rate))) : 0;
+      } else {
+        taxAmount = totalAfterDiscount * rate;
+        invoiceTotal = Math.max(0, totalAfterDiscount + taxAmount);
+      }
+
+      const paid = Math.max(0, num(document.getElementById("amountPaid").value));
+      const balance = Math.max(0, invoiceTotal - paid);
+
+      return { itemsSubtotal, shipping, discountPct, discountAmount, taxPct, taxInclusive, taxAmount, invoiceTotal, paid, balance };
+    }
+
+    function recalc(){
+      clearWarn();
+      const items = getItems();
+      const rows = [...itemsBody.querySelectorAll("tr")];
+      rows.forEach((row, idx) => row.querySelector(".amount").textContent = fmtMoney(items[idx].amount));
+
+      const t = computeTotals();
+
+      document.getElementById("subtotalDisplay").textContent = fmtMoney(t.itemsSubtotal);
+      document.getElementById("taxModeText").textContent = t.taxInclusive ? "(Taxes included)" : "(Taxes added)";
+      document.getElementById("taxDisplay").textContent = fmtMoney(t.taxAmount);
+
+      if (shippingEnabled) document.getElementById("shippingDisplay").textContent = fmtMoney(t.shipping);
+      if (discountEnabled) document.getElementById("discountDisplay").textContent = `- ${fmtMoney(t.discountAmount)}`;
+
+      document.getElementById("totalDisplay").textContent = fmtMoney(t.invoiceTotal);
+      document.getElementById("paidDisplay").textContent = fmtMoney(t.paid);
+      document.getElementById("balanceDueDisplay").textContent = fmtMoney(t.balance);
+
+      updateInvoiceNo();
+    }
+
+    // ----------------------------
+    // Date formatting for PDF: "Jan 8, 2026"
+    // ----------------------------
+    function formatDateLong(iso){
+      if (!iso) return "";
+      const d = new Date(iso + "T00:00:00");
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const m = months[d.getMonth()];
+      const day = d.getDate();
+      const y = d.getFullYear();
+      return `${m} ${day}, ${y}`;
+    }
+
+    // PDF multiline preserve newlines
+  function drawMultilinePreserveNewlines(page, text, x, y, size, font, boldFont, maxWidth, lineHeight){
+  if(!text) return y;
+  const lines = String(text).replace(/\r/g,"").split("\n");
+  let cy = y;
+
+  let firstTextLineDrawn = false;
+
+  for (const rawLine of lines){
+    const lineText = rawLine.trimEnd();
+
+    // blank line
+    if (lineText === ""){
+      cy -= lineHeight;
+      continue;
+    }
+
+    // FIRST non-empty line should be bold (name), rest normal
+    const useFont = (!firstTextLineDrawn ? boldFont : font);
+
+    const words = lineText.split(/\s+/);
+    let line = "";
+    for (const w of words){
+      const test = line ? (line + " " + w) : w;
+      const wWidth = useFont.widthOfTextAtSize(test, size);
+
+      if (wWidth > maxWidth){
+        page.drawText(line, { x, y: cy, size, font: useFont });
+        cy -= lineHeight;
+        line = w;
+      } else {
+        line = test;
+      }
+    }
+    if (line){
+      page.drawText(line, { x, y: cy, size, font: useFont });
+      cy -= lineHeight;
+    }
+
+    firstTextLineDrawn = true;
+  }
+
+  return cy;
+}
+
+    // ----------------------------
+    // PDF generation with your alignment rules
+    // ----------------------------
+   async function downloadPdf(){
+  clearWarn();
+  try{
+    const t = computeTotals();
+
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+
+    const store = sanitizeStore(document.getElementById("storeCode").value || "STORE");
+    const invRaw = sanitizeInv(document.getElementById("invoiceSeq").value || "1");
+    const dateIso = document.getElementById("invoiceDate").value || new Date().toISOString().slice(0,10);
+    const yy = String(dateIso).slice(2,4);
+
+    // PDF invoice format: "STORE <invoice#>-YY" (no padding)
+    const invoiceText = `${store} ${invRaw}-${yy}`;
+
+    const dateText = formatDateLong(dateIso);
+
+    const companyInfo = document.getElementById("companyInfo").value || "";
+    const billTo = document.getElementById("billTo").value || "";
+    const shipTo = document.getElementById("shipTo").value || "";
+    const items = getItems().filter(i => i.desc || i.qty || i.rate);
+
+    const pdfDoc = await PDFDocument.create();
+    const page = pdfDoc.addPage([595.28, 841.89]); // A4
+    const { width, height } = page.getSize();
+
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+    const margin = 42;
+
+    // Layout constants
+    const topY = height - margin;
+    const rightX = width - margin;
+    const rightBlockW = 240;
+    const rightBlockX = rightX - rightBlockW;
+
+    // ---------- Row 1: Logo + INVOICE block ----------
+    let y = topY;
+
+    // Logo
+    if (logoBytes){
+      let embedded = null;
+      if (logoType === "png") embedded = await pdfDoc.embedPng(logoBytes);
+      else embedded = await pdfDoc.embedJpg(logoBytes);
+
+      const logoW = 120;
+      const scale = logoW / embedded.width;
+      const logoH = embedded.height * scale;
+      page.drawImage(embedded, { x: margin, y: y - logoH, width: logoW, height: logoH });
+    }
+
+    // INVOICE title right-aligned (keep bold)
+    page.drawText("INVOICE", {
+      x: rightX - bold.widthOfTextAtSize("INVOICE", 28),
+      y: y - 18,
+      size: 28,
+      font: bold
+    });
+
+    // Invoice number under INVOICE: NOT BOLD + gray + right aligned
+    page.drawText(invoiceText, {
+      x: rightX - font.widthOfTextAtSize(invoiceText, 12),
+      y: y - 40,
+      size: 12,
+      font: font,
+      color: rgb(0.35,0.35,0.35)
+    });
+
+    // ---------- Row 2: Biller (no header) + Date/Balance aligned with it ----------
+    let billerTop = y - 90;
+
+    // Biller info (first line bold, rest normal)
+    let billerBottom = drawMultilinePreserveNewlines(
+      page,
+      companyInfo,
+      margin,
+      billerTop,
+      10,
+      font,
+      bold,
+      width - margin*2 - rightBlockW - 16,
+      12
+    );
+
+    // Date & Balance Due aligned and SAME left indent
+    const leftPad = 8;
+    let metaY = billerTop;
+
+    // Date label/value: NOT BOLD + gray
+    page.drawText("Date", {
+      x: rightBlockX + leftPad,
+      y: metaY,
+      size: 10,
+      font: font,
+      color: rgb(0.35,0.35,0.35)
+    });
+
+    page.drawText(dateText, {
+      x: rightX - font.widthOfTextAtSize(dateText, 10),
+      y: metaY,
+      size: 10,
+      font: font,
+      color: rgb(0.35,0.35,0.35)
+    });
+
+    metaY -= 18;
+
+    // Balance Due highlighted + bigger value (bold allowed)
+    const balValue = `${selectedCurrency.symbol} ${t.balance.toFixed(2)}`;
+
+    const balBoxH = 20;
+    page.drawRectangle({
+      x: rightBlockX,
+      y: metaY - 5,
+      width: rightBlockW,
+      height: balBoxH,
+      color: rgb(0.90,0.90,0.90)
+    });
+
+    page.drawText("Balance Due", {
+      x: rightBlockX + leftPad,
+      y: metaY + 2,
+      size: 10,
+      font: font,
+      color: rgb(0.2,0.2,0.2)
+    });
+
+    page.drawText(balValue, {
+      x: rightX - bold.widthOfTextAtSize(balValue, 13),
+      y: metaY,
+      size: 13,      // +3 size
+      font: bold,
+      color: rgb(0.1,0.1,0.1)
+    });
+
+    // ---------- Spacing rules ----------
+    // was ~1 row. Now add 1 more row => ~2 rows
+    const rowGap1 = 24; // biller -> bill/ship
+
+    // was ~2 rows. Now add 2 more rows => ~4 rows
+    const rowGap2 = 48; // bill/ship -> items
+
+    // Start bill/ship after biller
+    let bsTop = Math.min(billerBottom, billerTop - 60) - rowGap1;
+
+    const halfW = (width - margin*2 - 20) / 2;
+    const shipX = margin + halfW + 20;
+
+    page.drawText("Bill To", { x: margin, y: bsTop, size: 10, font: bold, color: rgb(0.35,0.35,0.35) });
+    page.drawText("Ship To", { x: shipX, y: bsTop, size: 10, font: bold, color: rgb(0.35,0.35,0.35) });
+
+    let billY = bsTop - 14;
+    let shipY = bsTop - 14;
+
+    // Bill/Ship: first line bold (name), rest normal
+    billY = drawMultilinePreserveNewlines(page, billTo, margin, billY, 10, font, bold, halfW, 12);
+    shipY = drawMultilinePreserveNewlines(page, shipTo, shipX, shipY, 10, font, bold, halfW, 12);
+
+    // Items table after 4 rows gap
+    let tableY = Math.min(billY, shipY) - rowGap2;
+
+    // ---------- Items table header (darker, NOT bold) ----------
+    const headerH = 18;
+    page.drawRectangle({
+      x: margin,
+      y: tableY,
+      width: width - margin*2,
+      height: headerH,
+      color: rgb(0.12,0.12,0.12), // darker gray close to black
+    });
+
+    const col = { item: margin + 8, qty: margin + 330, rate: margin + 400, amt: width - margin - 8 };
+
+    // Header text should be WHITE but NOT bold
+    page.drawText("Item",     { x: col.item, y: tableY + 5, size: 10, font: font, color: rgb(1,1,1) });
+    page.drawText("Quantity", { x: col.qty,  y: tableY + 5, size: 10, font: font, color: rgb(1,1,1) });
+    page.drawText("Rate",     { x: col.rate, y: tableY + 5, size: 10, font: font, color: rgb(1,1,1) });
+    page.drawText("Amount",   { x: col.amt - 50, y: tableY + 5, size: 10, font: font, color: rgb(1,1,1) });
+
+    tableY -= 16;
+    const rowH = 16;
+
+    for(const it of items){
+      const amount = it.qty * it.rate;
+
+      // Item title/description should be bold
+      page.drawText(it.desc || "—", { x: col.item, y: tableY, size: 10, font: bold });
+
+      // Others normal
+      page.drawText(String(it.qty || 0), { x: col.qty, y: tableY, size: 10, font: font });
+      page.drawText(`${selectedCurrency.symbol} ${(it.rate||0).toFixed(2)}`, { x: col.rate, y: tableY, size: 10, font: font });
+
+      const amtText = `${selectedCurrency.symbol} ${amount.toFixed(2)}`;
+      page.drawText(amtText, { x: col.amt - (amtText.length*5.0), y: tableY, size: 10, font: font });
+
+      tableY -= rowH;
+
+      if(tableY < 180){
+        page.drawText("(More items not shown)", { x: margin, y: tableY, size: 9, font: font, color: rgb(0.6,0,0) });
+        tableY -= 14;
+        break;
+      }
+    }
+
+    // Totals: right aligned block
+    let ty = tableY - (rowH * 3);
+
+    function rightLine(label, value, boldIt=false){
+      page.drawText(label, { x: rightBlockX + leftPad, y: ty, size: 10, font: font, color: rgb(0.35,0.35,0.35) });
+      const w = (boldIt ? bold : font).widthOfTextAtSize(value, 10);
+      page.drawText(value, { x: rightX - w, y: ty, size: 10, font: boldIt ? bold : font });
+      ty -= 14;
+    }
+
+    rightLine("Subtotal", `${selectedCurrency.symbol} ${t.itemsSubtotal.toFixed(2)}`);
+
+    if (shippingEnabled){
+      rightLine("Shipping", `${selectedCurrency.symbol} ${t.shipping.toFixed(2)}`);
+    }
+
+    const taxLabel = t.taxInclusive
+      ? `Taxes ${t.taxPct.toFixed(2)}% (Included)`
+      : `Taxes ${t.taxPct.toFixed(2)}%`;
+
+    rightLine(taxLabel, `${selectedCurrency.symbol} ${t.taxAmount.toFixed(2)}`);
+
+    if (discountEnabled){
+      rightLine(`Discount (${t.discountPct.toFixed(2)}%)`, `- ${selectedCurrency.symbol} ${t.discountAmount.toFixed(2)}`);
+    }
+
+    rightLine("Total", `${selectedCurrency.symbol} ${t.invoiceTotal.toFixed(2)}`, true);
+
+    ty -= 6;
+    rightLine("Amount Paid", `${selectedCurrency.symbol} ${t.paid.toFixed(2)}`);
+
+    // Save
+    const pdfBytes = await pdfDoc.save();
+    const blob = new Blob([pdfBytes], { type:"application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${invoiceText}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+  } catch(err){
+    showWarn("PDF error: " + (err && err.message ? err.message : String(err)));
+  }
+}
+
+    // ----------------------------
+    // Init currency
+    // ----------------------------
+    function initCurrency(){
+      const sel = document.getElementById("currencySelect");
+      const sorted = [...currencyData].sort((a,b) => currencyLabel(a).localeCompare(currencyLabel(b)));
+      sel.innerHTML = "";
+      for(const c of sorted){
+        const opt = document.createElement("option");
+        opt.value = c.code;
+        opt.textContent = currencyLabel(c);
+        sel.appendChild(opt);
+      }
+      sel.value = "EUR";
+      selectedCurrency = sorted.find(x => x.code === sel.value) || sorted[0];
+
+      sel.addEventListener("change", () => {
+        const chosen = sorted.find(x => x.code === sel.value);
+        if(chosen) selectedCurrency = chosen;
+        recalc();
+      });
+    }
+
+    // Wiring
+    document.getElementById("addItemBtn").addEventListener("click", () => makeRow("", "", ""));
+
+    document.getElementById("addShippingBtn").addEventListener("click", () => {
+      setShippingEnabled(true);
+      const b = document.getElementById("addShippingBtn");
+      b.disabled = true; b.style.opacity = "0.6"; b.style.cursor = "not-allowed";
+      clearOnFocusIfZero(document.getElementById("shipping"));
+    });
+
+    document.getElementById("addDiscountBtn").addEventListener("click", () => {
+      setDiscountEnabled(true);
+      const b = document.getElementById("addDiscountBtn");
+      b.disabled = true; b.style.opacity = "0.6"; b.style.cursor = "not-allowed";
+      clearOnFocusIfZero(document.getElementById("discountPct"));
+    });
+
+    document.getElementById("taxPct").addEventListener("input", recalc);
+    document.getElementById("taxInclusive").addEventListener("change", recalc);
+    document.getElementById("shipping").addEventListener("input", recalc);
+    document.getElementById("discountPct").addEventListener("input", recalc);
+    document.getElementById("amountPaid").addEventListener("input", recalc);
+
+    ["taxPct","amountPaid"].forEach(id => clearOnFocusIfZero(document.getElementById(id)));
+
+    document.getElementById("storeCode").addEventListener("input", recalc);
+    document.getElementById("invoiceSeq").addEventListener("input", recalc);
+    document.getElementById("invoiceDate").addEventListener("change", recalc);
+
+    document.getElementById("pdfBtn").addEventListener("click", downloadPdf);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("storeCode").value = "STORE";
+      document.getElementById("invoiceSeq").value = "1";
+      document.getElementById("invoiceDate").value = new Date().toISOString().slice(0,10);
+
+      document.getElementById("companyInfo").value = "";
+      document.getElementById("billTo").value = "";
+      document.getElementById("shipTo").value = "";
+
+      document.getElementById("taxPct").value = "";
+      document.getElementById("taxInclusive").checked = false;
+      document.getElementById("amountPaid").value = "";
+
+      setShippingEnabled(false);
+      setDiscountEnabled(false);
+
+      const addShip = document.getElementById("addShippingBtn");
+      addShip.disabled = false; addShip.style.opacity = "1"; addShip.style.cursor = "pointer";
+
+      const addDisc = document.getElementById("addDiscountBtn");
+      addDisc.disabled = false; addDisc.style.opacity = "1"; addDisc.style.cursor = "pointer";
+
+      itemsBody.innerHTML = "";
+      makeRow("", "", "");
+      makeRow("", "", "");
+      recalc();
+    });
+
+    // Boot
+    initCurrency();
+    initLogo();
+    document.getElementById("invoiceDate").value = new Date().toISOString().slice(0,10);
+    document.getElementById("storeCode").value = "STORE";
+    document.getElementById("invoiceSeq").value = "1";
+    makeRow("", "", "");
+    makeRow("", "", "");
+    recalc();
+  </script>
+</body>
+</html>
